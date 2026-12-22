@@ -1,5 +1,7 @@
 import os
 import sys
+# Установить переменную окружения, дочерний процесс spawn унаследует её
+os.environ["PYTHONPATH"] = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + os.pathsep + os.environ.get("PYTHONPATH", "")
 from multiprocessing import Process
 from pathlib import Path
 from typing import Any
@@ -26,6 +28,7 @@ TIMEOUT_ASSERT_MSG = (
 
 
 def import_the_snake():
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     import the_snake  # noqa
 
 
