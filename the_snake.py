@@ -39,33 +39,40 @@ pg.display.set_caption('Змейка:1. Стрелки - управление; 2
 clock = pg.time.Clock()
 
 
-# Тут опишите все классы игры.
 class GameObject:
-    """это базовый класс, от которого наследуются другие игровые объекты."""
+    """Базовый класс, от которого наследуются другие игровые объекты."""
 
     def __init__(self):
         self.body_color = BOARD_BACKGROUND_COLOR
-        self.position = (((GRID_WIDTH - 1) // 2) * GRID_SIZE,
-                         ((GRID_HEIGHT - 1) // 2) * GRID_SIZE)
+        self.position = (
+            ((GRID_WIDTH - 1) // 2) * GRID_SIZE,
+            ((GRID_HEIGHT - 1) // 2) * GRID_SIZE,
+        )
 
     def draw(self):
-        """Метод, отрисовывающий объекты"""
-        raise NotImplementedError(self.__class__.__name__ + ':нет метода draw')
+        """Метод, отрисовывающий объекты."""
+        raise NotImplementedError(
+            f'{self.__class__.__name__}: нет метода draw'
+        )
 
 
 class Apple(GameObject):
-    """Класс,описывающий яблоко.параметры вписаны для прохождения тестов"""
+    """Класс, описывающий яблоко."""
 
-    def __init__(self, occupied_list=[]):
+    def __init__(self, occupied_list=None):
+        super().__init__()
         self.body_color = APPLE_COLOR
         self.randomize_position(occupied_list or [])
 
-    def randomize_position(self, random_list=[]):
-        """Метод,генерирующий позицию яблока."""
+    def randomize_position(self, random_list=None):
+        """Метод, генерирующий позицию яблока."""
+        occupied = random_list or []
         while True:
-            self.position = (randint(0, GRID_WIDTH - 1) * GRID_SIZE,
-                             randint(0, GRID_HEIGHT - 1) * GRID_SIZE)
-            if self.position not in random_list:
+            self.position = (
+                randint(0, GRID_WIDTH - 1) * GRID_SIZE,
+                randint(0, GRID_HEIGHT - 1) * GRID_SIZE,
+            )
+            if self.position not in occupied:
                 break
 
     def draw(self):
@@ -86,47 +93,45 @@ class Snake(GameObject):
 
     def draw(self):
         """Метод draw класса Snake."""
-        # Отрисовка головы змейки
         head_rect = pg.Rect(self.positions[0], (GRID_SIZE, GRID_SIZE))
         pg.draw.rect(screen, self.body_color, head_rect)
         pg.draw.rect(screen, BORDER_COLOR, head_rect, 1)
-        # Затирание последнего сегмента
         if self.last:
             last_rect = pg.Rect(self.last, (GRID_SIZE, GRID_SIZE))
             pg.draw.rect(screen, BOARD_BACKGROUND_COLOR, last_rect)
 
     def move(self):
-        """Модуль,описывающий движение змейки."""
+        """Метод, описывающий движение змейки."""
         head_x, head_y = self.get_head_position()
         direction_head_x, direction_head_y = self.direction
-        self.position = ((head_x + direction_head_x * GRID_SIZE) %
-                         SCREEN_WIDTH, (head_y + direction_head_y * GRID_SIZE)
-                         % SCREEN_HEIGHT)
-        self.positions.insert(0, (self.position))
+        self.position = (
+            (head_x + direction_head_x * GRID_SIZE) % SCREEN_WIDTH,
+            (head_y + direction_head_y * GRID_SIZE) % SCREEN_HEIGHT,
+        )
+        self.positions.insert(0, self.position)
         if len(self.positions) > self.length:
             self.last = self.positions.pop()
         else:
             self.last = None
 
     def get_head_position(self):
-        """Модуль, создающий координаты головы"""
+        """Возвращает координаты головы змейки."""
         return self.positions[0]
 
     def reset(self):
-        """Модуль, сбрасывающий параметры змейки"""
+        """Сбрасывает параметры змейки."""
         self.length = 1
         self.positions = [self.position]
         self.direction = choice([UP, DOWN, LEFT, RIGHT])
 
     def update_direction(self):
-        """Метод для прохождения тестов. В проекте не используется"""
+        """Метод для прохождения тестов. В проекте не используется."""
         pass
 
 
 def handle_keys(game_object):
-    """Функция обработки действий пользователя"""
-    handle_keys_list = {
-        (pg.K_UP, LEFT): UP,
+    """Функция обработки действий пользователя."""
+    handle_keys_map = {
         (pg.K_UP, LEFT): UP,
         (pg.K_UP, RIGHT): UP,
         (pg.K_UP, DOWN): None,
@@ -141,19 +146,21 @@ def handle_keys(game_object):
         (pg.K_RIGHT, DOWN): RIGHT,
     }
     for event in pg.event.get():
-        if event.type == pg.QUIT or (event.type == pg.KEYDOWN
-                                     and event.key == pg.K_ESCAPE):
+        if event.type == pg.QUIT or (
+            event.type == pg.KEYDOWN and event.key == pg.K_ESCAPE
+        ):
             pg.quit()
             raise SystemExit('Конец игры')
         elif event.type == pg.KEYDOWN:
-            next_direction = handle_keys_list.get(
-                (event.key, game_object.direction,), game_object.direction)
+            next_direction = handle_keys_map.get(
+                (event.key, game_object.direction), game_object.direction
+            )
             if next_direction:
                 game_object.direction = next_direction
 
 
 def main():
-    """Инициализация Pygame:"""
+    """Основной игровой цикл."""
     pg.init()
     snake = Snake()
     apple = Apple(snake.positions)
@@ -164,7 +171,7 @@ def main():
         if snake.get_head_position() in snake.positions[1:]:
             screen.fill(BOARD_BACKGROUND_COLOR)
             snake.reset()
-            apple.randomize_position(apple.position)
+            apple.randomize_position(snake.positions)
         elif snake.get_head_position() == apple.position:
             apple.randomize_position(snake.positions)
             snake.length += 1
@@ -172,7 +179,6 @@ def main():
         apple.draw()
         snake.draw()
         pg.display.update()
-    pg.quit()
 
 
 if __name__ == '__main__':
